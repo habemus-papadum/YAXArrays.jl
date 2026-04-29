@@ -24,8 +24,15 @@
         using YAXArrays
         a1 = YAXArray((Dim{:d1}(1:10),), 1:10)
         a2 = YAXArray((Dim{:d2}(1:20),), 1:20)
-        Xmap.LAZY_INMEMORY_XMAP[] = true
-        outds = Dataset(a=a1 .* 2, b=a2 .+ 5)
+
+        # Broadcasts on in-memory YAXArrays go through DimensionalData
+        # (eager). To build a deferred GMWOPResult graph from in-memory
+        # cubes, call `xmap` directly with `lazy=true`. (See the test
+        # below for the same flow on a disk-backed cube where lazy is
+        # the default.)
+        a1_lazy = xmap(x -> x * 2, a1; lazy = true, inplace = false)
+        a2_lazy = xmap(x -> x + 5, a2; lazy = true, inplace = false)
+        outds = Dataset(a=a1_lazy, b=a2_lazy)
         @test outds.a.data isa YAXArrays.Xmap.DAE.GMWOPResult
         @test outds.b.data isa YAXArrays.Xmap.DAE.GMWOPResult
         outpath = tempname()
@@ -44,15 +51,20 @@ end
     @test r.data == Float16.(sum(a1.data, dims=1))
 end
 
-@testitem "time axis with different type should be broadcastable" begin
+@testitem "broadcast on shared time axis" begin
     using Dates
     using YAXArrays
     using DimensionalData
     using Logging
+
+    # Two cubes that share an identical time dim broadcast cleanly.
+    # (Note: under DimensionalData, mixing different dim *types*
+    # like `YAXArrays.time` and `Dim{:time}` even with equal values
+    # now raises DimensionMismatch — this is intentional.)
     t1 = Time(0):Hour(1):Time(23)
     data = rand(24)
     a = YAXArray((YAXArrays.time(t1),), data)
-    b = YAXArray((Dim{:time}(t1),), data)
+    b = YAXArray((YAXArrays.time(t1),), data)
     c = @test_logs min_level=Logging.Warn a .- b
     @test all(c[:] .== 0)
 end

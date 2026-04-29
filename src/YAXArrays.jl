@@ -56,6 +56,11 @@ using YAXArrayBase: getattributes
 @reexport using .Datasets
 # from YAXTools
 
+# Loaded last so that `YAXArray`, `InDims`, `OutDims`, and `mapCube`
+# are already in scope from the @reexport block above.
+include("api_extensions.jl")
+export rolling, RollingYAX, shift
+
 # include("precompile.jl")
 # _precompile_()
 

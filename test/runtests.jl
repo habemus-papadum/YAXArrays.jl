@@ -22,3 +22,5 @@ include("DAT/mapcube.jl")
 include("DAT/xmap.jl")
 include("DAT/DAT.jl")
 include("DAT/loopchunks.jl")
+
+include("api_extensions.jl")

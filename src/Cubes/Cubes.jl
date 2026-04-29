@@ -17,7 +17,7 @@ using Tables: istable, schema, columns
 using DimensionalData: DimensionalData as DD, AbstractDimArray, NoName
 import DimensionalData: name, label
 
-export concatenatecubes, caxes, subsetcube, readcubedata, renameaxis!, YAXArray, setchunks, cache
+export concatenatecubes, caxes, subsetcube, readcubedata, load, renameaxis!, YAXArray, setchunks, cache
 
 """
 This function calculates a subset of a cube's data
@@ -255,6 +255,16 @@ function readcubedata(x)
     end
     YAXArray(caxes(x), getindex_all(x), getattributes(x))
 end
+
+"""
+    load(x)
+
+xarray-style alias for [`readcubedata`](@ref). Forces a lazy YAXArray
+or Dataset into memory and returns the eager equivalent. The name
+mirrors xarray's `.load()` to make ports between the two stacks
+mechanical.
+"""
+const load = readcubedata
 
 interpret_cubechunks(cs::NTuple{N,Int}, cube) where {N} = DiskArrays.GridChunks(getdata(cube), cs)
 interpret_cubechunks(cs::DiskArrays.GridChunks, _) = cs
